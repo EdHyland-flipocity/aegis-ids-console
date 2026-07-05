@@ -5,6 +5,7 @@
 const express = require('express');
 const path = require('path');
 const bridge = require('./snortBridge');
+const monitor = require('./monitor');
 
 function createApp() {
   const app = express();
@@ -64,6 +65,11 @@ function createApp() {
     } catch (err) {
       res.status(500).json({ success: false, error: err.message });
     }
+  });
+
+  app.get('/api/monitor/snapshot', async (req, res) => {
+    const iface = req.query.iface || null;
+    res.json(await monitor.getSnapshot(iface));
   });
 
   return app;
