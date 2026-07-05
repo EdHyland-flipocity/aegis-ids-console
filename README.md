@@ -119,6 +119,23 @@ It polls `/api/monitor/snapshot` once a second and computes rates
 (CPU%, KB/s) client-side from consecutive raw counter samples, so the
 server itself stays stateless - no per-client polling state to manage.
 
+## Alerts
+
+A third tab, next to Live Monitor - the other half of the original vision
+(the incident-management-style reference image): what Snort has actually
+caught, not just whether it's running.
+
+- Live feed of parsed alerts, newest first, color-coded by priority
+- Rolling alerts-per-minute timeline (last 30 minutes)
+- Top alert types and top source IPs
+
+Parses Snort's `alert_fast` output - the format the setup wizard already
+configures Snort to write. Same stateless-polling approach as Live
+Monitor: re-reads and re-parses the log file on each 2-second poll rather
+than tracking a byte offset server-side. Point it at wherever Snort is
+actually logging to (defaults to `/var/log/snort/aegis-alert-fast.log`,
+editable if you ran Snort with a different `-l`).
+
 ## Known gaps to pick up next
 
 - **Baseline preprocessors verified against docs, not yet against a real

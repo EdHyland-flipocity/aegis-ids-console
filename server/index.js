@@ -6,6 +6,7 @@ const express = require('express');
 const path = require('path');
 const bridge = require('./snortBridge');
 const monitor = require('./monitor');
+const alerts = require('./alerts');
 
 function createApp() {
   const app = express();
@@ -70,6 +71,13 @@ function createApp() {
   app.get('/api/monitor/snapshot', async (req, res) => {
     const iface = req.query.iface || null;
     res.json(await monitor.getSnapshot(iface));
+  });
+
+  app.get('/api/alerts', async (req, res) => {
+    const logPath = req.query.path;
+    if (!logPath) return res.status(400).json({ error: 'path is required' });
+    const limit = Math.min(parseInt(req.query.limit, 10) || 200, 1000);
+    res.json(await alerts.readAlerts(logPath, limit));
   });
 
   return app;

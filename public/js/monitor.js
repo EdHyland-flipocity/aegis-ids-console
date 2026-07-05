@@ -195,18 +195,6 @@ function stopMonitorPolling() {
   monState.timer = null;
 }
 
-document.querySelectorAll('.top-nav-btn').forEach((btn) => {
-  btn.onclick = () => {
-    document.querySelectorAll('.top-nav-btn').forEach((b) => b.classList.toggle('active', b === btn));
-    const view = btn.dataset.view;
-    document.getElementById('view-setup').style.display = view === 'setup' ? 'flex' : 'none';
-    document.getElementById('view-monitor').style.display = view === 'monitor' ? 'block' : 'none';
-
-    if (view === 'monitor') {
-      if (!document.getElementById('mon-status-dot')) renderMonitorShell();
-      startMonitorPolling();
-    } else {
-      stopMonitorPolling();
-    }
-  };
-});
+// Top-nav view switching lives in alerts.js (loaded after this file),
+// since it needs to coordinate polling lifecycle across both this view
+// and the alerts view.
