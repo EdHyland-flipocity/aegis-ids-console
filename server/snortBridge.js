@@ -314,9 +314,9 @@ function buildLocalRulesBlock(answers) {
     '# service in a short window. This does not inspect credentials - it',
     '# only watches connection frequency, so it works over encrypted',
     '# protocols like SSH too.',
-    'alert tcp any any -> $HOME_NET 22 (msg:"AEGIS POLICY possible SSH brute force"; flow:to_server,established; detection_filter:track by_src, count 5, seconds 60; sid:9000001; rev:2;)',
-    'alert tcp any any -> $HOME_NET 3389 (msg:"AEGIS POLICY possible RDP brute force"; flow:to_server,established; detection_filter:track by_src, count 5, seconds 60; sid:9000002; rev:2;)',
-    'alert tcp any any -> $HOME_NET 21 (msg:"AEGIS POLICY possible FTP brute force"; flow:to_server,established; detection_filter:track by_src, count 5, seconds 60; sid:9000003; rev:2;)',
+    'alert tcp any any -> $HOME_NET 22 (msg:"AEGIS POLICY possible SSH brute force"; flags:S; detection_filter:track by_src, count 5, seconds 60; sid:9000001; rev:3;)',
+    'alert tcp any any -> $HOME_NET 3389 (msg:"AEGIS POLICY possible RDP brute force"; flags:S; detection_filter:track by_src, count 5, seconds 60; sid:9000002; rev:3;)',
+    'alert tcp any any -> $HOME_NET 21 (msg:"AEGIS POLICY possible FTP brute force"; flags:S; detection_filter:track by_src, count 5, seconds 60; sid:9000003; rev:3;)',
     MARKER_LOCAL_END,
   ];
 
