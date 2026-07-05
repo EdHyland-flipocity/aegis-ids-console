@@ -99,6 +99,26 @@ aegis-ids-console/
    targeted edits for real. Re-running the wizard later updates the same
    marked block in place rather than duplicating it.
 
+## Live Monitor
+
+A second tab alongside the setup wizard, showing whether Snort is actually
+running and how hard it's working - system-monitor style, same visual
+idea as GNOME System Monitor or the Kali dash CPU widget:
+
+- Running/stopped status with PID and uptime
+- Rolling CPU% graph of the Snort process (last 60 seconds)
+- Rolling memory (RSS) graph
+- Rolling network in/out throughput for a selected interface
+
+**Linux-only for now** - it reads `/proc/<pid>/stat`, `/proc/<pid>/status`,
+and `/proc/net/dev` directly, all Linux-specific. macOS/Windows would need
+separate implementations (`ps`/Activity Monitor APIs on macOS,
+performance counters on Windows) - not built yet.
+
+It polls `/api/monitor/snapshot` once a second and computes rates
+(CPU%, KB/s) client-side from consecutive raw counter samples, so the
+server itself stays stateless - no per-client polling state to manage.
+
 ## Known gaps to pick up next
 
 - **Service restart** is intentionally not automated (see the Apply step's
