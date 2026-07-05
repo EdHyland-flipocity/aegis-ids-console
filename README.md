@@ -121,6 +121,11 @@ server itself stays stateless - no per-client polling state to manage.
 
 ## Known gaps to pick up next
 
+- **Baseline preprocessors verified against docs, not yet against a real
+  Snort run.** `frag3`/`stream5` config is copied from Snort's official
+  `README.frag3`/`README.stream5` examples, but hasn't been through an
+  actual `snort -T` on a real box yet at time of writing - flag this if
+  it turns out to need adjustment.
 - **Service restart** is intentionally not automated (see the Apply step's
   note) - restarting a running IDS is not something to do silently.
 - **Snort 3 support**: detected and flagged, not yet built. Would need a

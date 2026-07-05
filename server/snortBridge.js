@@ -200,19 +200,87 @@ const SENSITIVITY_PRESETS = {
   aggressive: { label: 'Aggressive', thresholdSeconds: 5, note: 'Catches more, expect more noise to review.' },
 };
 
-function buildRulesBlock(answers) {
+function stripBlock(text, startMarker, endMarker) {
+  const startIdx = text.indexOf(startMarker);
+  const endIdx = text.indexOf(endMarker);
+  if (startIdx === -1 || endIdx === -1 || endIdx < startIdx) return text;
+  return text.slice(0, startIdx) + text.slice(endIdx + endMarker.length);
+}
+
+function hasDirectiveOutsideManagedBlock(confText, regex) {
+  const externalText = stripBlock(confText, MARKER_RULES_START, MARKER_RULES_END);
+  return regex.test(externalText);
+}
+
+/**
+ * Baseline preprocessors every install needs (fragment reassembly + TCP/UDP
+ * stream tracking) - without these, Snort logs "No preprocessors configured
+ * for policy 0" once per rule/check and, more importantly, can't properly
+ * reassemble fragmented or streamed traffic before matching rules against
+ * it. Treated like HOME_NET/RULE_PATH: essential hygiene, not an optional
+ * detection category, and only added if genuinely missing.
+ */
+function buildPreprocessorLines(existingConfText) {
+  const lines = [];
+  if (!hasDirectiveOutsideManagedBlock(existingConfText, /^\s*preprocessor\s+frag3_global/m)) {
+    lines.push('preprocessor frag3_global', 'preprocessor frag3_engine');
+  }
+  if (!hasDirectiveOutsideManagedBlock(existingConfText, /^\s*preprocessor\s+stream5_global/m)) {
+    lines.push(
+      'preprocessor stream5_global: track_tcp yes, track_udp yes, track_icmp no',
+      'preprocessor stream5_tcp: policy first, use_static_footprint_sizes',
+      'preprocessor stream5_udp: ignore_any_rules'
+    );
+  }
+  return lines;
+}
+
+function isLocalRulesIncluded(confText, localRulesPath) {
+  // Only counts as "already included" if that's true OUTSIDE the block
+  // Aegis itself manages - otherwise a second wizard run would see its
+  // own previous include line right before overwriting it, and conclude
+  // (wrongly) that it doesn't need to add it again.
+  const externalText = stripBlock(confText, MARKER_RULES_START, MARKER_RULES_END);
+  if (/include\s+\$RULE_PATH\/local\.rules/.test(externalText)) return true;
+  if (localRulesPath && externalText.includes(localRulesPath)) return true;
+  return false;
+}
+
+function buildRulesBlock(answers, opts = {}) {
   const { enabledRuleIds = [], sensitivity = 'balanced', alertLogFile = 'aegis-alert-fast.log' } = answers;
+  const { localAlreadyIncluded = false, preprocessorLines = [] } = opts;
   const preset = SENSITIVITY_PRESETS[sensitivity] || SENSITIVITY_PRESETS.balanced;
 
   const includeLines = RULE_CATALOG.filter(
     (r) => enabledRuleIds.includes(r.id) && r.ruleFiles.length
   ).flatMap((r) => r.ruleFiles.map((f) => `include $RULE_PATH/${f}`));
 
+  // If brute-force detection is on, its rules live in local.rules - make
+  // sure something actually includes that file. Most stock snort.conf
+  // files already do (near the bottom), but the one this was built
+  // against didn't, and a written-but-never-included rules file loads
+  // silently as zero rules with no error - exactly the kind of failure
+  // that's invisible unless you go looking for it.
+  if (enabledRuleIds.includes('bruteforce') && !localAlreadyIncluded) {
+    includeLines.push('include $RULE_PATH/local.rules');
+  }
+
   const needsRuleset = RULE_CATALOG.some(
     (r) => enabledRuleIds.includes(r.id) && r.requiresRuleset
   );
 
   const lines = [MARKER_RULES_START];
+
+  if (preprocessorLines.length) {
+    lines.push(
+      '# Baseline preprocessors (fragment reassembly + stream tracking) -',
+      "# added because they weren't already configured. Without these,",
+      '# Snort logs "No preprocessors configured for policy 0" and cannot',
+      '# properly reassemble fragmented/streamed traffic before matching rules.',
+      ...preprocessorLines,
+      ''
+    );
+  }
 
   if (needsRuleset) {
     lines.push(
@@ -309,7 +377,16 @@ function composeChanges(originalConfText, answers) {
   if (answers.rulePath) {
     updated = upsertVarLine(updated, 'RULE_PATH', answers.rulePath, 'var');
   }
-  updated = upsertBlock(updated, MARKER_RULES_START, MARKER_RULES_END, buildRulesBlock(answers));
+  const rulePathForCheck = answers.rulePath || extractVar(updated, 'RULE_PATH');
+  const localRulesPathForCheck = rulePathForCheck ? path.join(rulePathForCheck, 'local.rules') : null;
+  const localAlreadyIncluded = isLocalRulesIncluded(updated, localRulesPathForCheck);
+  const preprocessorLines = buildPreprocessorLines(updated);
+  updated = upsertBlock(
+    updated,
+    MARKER_RULES_START,
+    MARKER_RULES_END,
+    buildRulesBlock(answers, { localAlreadyIncluded, preprocessorLines })
+  );
 
   const localBlock = buildLocalRulesBlock(answers);
 
