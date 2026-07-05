@@ -396,15 +396,40 @@ function composeChanges(originalConfText, answers) {
 async function validateConfig(originalConfText, answers, existingLocalRulesText) {
   const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'aegis-validate-'));
   const tmpConfPath = path.join(tmpDir, 'snort.conf');
-  const tmpLocalPath = path.join(tmpDir, 'local.rules');
 
-  const { configText, localBlock } = composeChanges(originalConfText, answers);
+  // Snort resolves `include $RULE_PATH/...` using whatever RULE_PATH
+  // literally ends up in the tested config. Pointing RULE_PATH at the
+  // REAL rule directory would mean local.rules there is the actual
+  // (possibly stale) file on disk, not the merged version we're trying to
+  // test - so validation would silently test the wrong content. Instead,
+  // mirror the real rule directory into the temp dir (so genuine
+  // missing-file errors for other categories still surface correctly),
+  // point RULE_PATH at the temp copy, then drop in the merged local.rules.
+  const originalRulePath = answers.rulePath;
+  if (originalRulePath) {
+    try {
+      const entries = await fs.readdir(originalRulePath);
+      await Promise.all(
+        entries
+          .filter((name) => name !== 'local.rules')
+          .map((name) =>
+            fs.copyFile(path.join(originalRulePath, name), path.join(tmpDir, name)).catch(() => {})
+          )
+      );
+    } catch (_) {
+      // Real rule dir doesn't exist/isn't readable - fine, that'll surface
+      // naturally as missing-file errors from snort -T below.
+    }
+  }
+
+  const testAnswers = { ...answers, rulePath: tmpDir };
+  const { configText, localBlock } = composeChanges(originalConfText, testAnswers);
   await fs.writeFile(tmpConfPath, configText, 'utf8');
 
   if (localBlock) {
     const baseLocal = existingLocalRulesText || '';
     const mergedLocal = upsertBlock(baseLocal, MARKER_LOCAL_START, MARKER_LOCAL_END, localBlock);
-    await fs.writeFile(tmpLocalPath, mergedLocal, 'utf8');
+    await fs.writeFile(path.join(tmpDir, 'local.rules'), mergedLocal, 'utf8');
   }
 
   const { error, stdout, stderr } = await execFileP('snort', ['-T', '-c', tmpConfPath, '-l', tmpDir]);
