@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Aegis IDS Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/theme.css" />
+</head>
+<body>
+
+<div class="app-shell">
+
+  <header class="app-header">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 40 40" role="img" aria-label="Aegis shield mark">
+        <path d="M20 3 L34 9 V19 C34 28 28 34 20 37 C12 34 6 28 6 19 V9 Z" fill="none" stroke="var(--teal)" stroke-width="1.5"/>
+        <circle cx="20" cy="19" r="5.5" fill="none" stroke="var(--gold)" stroke-width="1.5"/>
+      </svg>
+      <div>
+        <div class="brand-name">Aegis IDS Console</div>
+        <div class="brand-sub">Guided Snort configuration</div>
+      </div>
+    </div>
+    <div class="mode-toggle" id="mode-toggle">
+      <button class="mode-btn active" data-mode="guided">Guided</button>
+      <button class="mode-btn" data-mode="advanced">Advanced</button>
+    </div>
+  </header>
+
+  <div class="app-body">
+
+    <nav class="step-rail" id="step-rail" aria-label="Setup steps"></nav>
+
+    <main class="step-panel">
+      <div id="step-content" class="step-content"></div>
+
+      <div class="step-nav">
+        <button id="btn-back" class="btn btn-ghost">Back</button>
+        <div id="step-status" class="step-status"></div>
+        <button id="btn-next" class="btn btn-primary">Continue</button>
+      </div>
+    </main>
+
+  </div>
+
+</div>
+
+<script src="/js/wizard.js"></script>
+</body>
+</html>
